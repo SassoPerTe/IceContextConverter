@@ -1,6 +1,34 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if "%~1"=="--log" goto :install
+
+net session >nul 2>nul
+if not errorlevel 1 (
+    echo ATTENZIONE: installazione avviata come amministratore.
+    echo Le voci del menu vanno solo all'utente che la esegue. Se non e' il tuo,
+    echo chiudi questa finestra e apri installa.bat con un normale doppio clic.
+    echo.
+    pause
+)
+
+rem Riesegue lo script mostrando i messaggi e salvandoli in installazione.log
+set "IC_SELF=%~f0"
+powershell -NoProfile -Command "& $env:IC_SELF --log | ForEach-Object { $_; $_ | Out-File -LiteralPath installazione.log -Append -Encoding utf8 }; exit $LASTEXITCODE"
+set "RESULT=%ERRORLEVEL%"
+echo.
+if not "%RESULT%"=="0" echo Per chiedere aiuto manda il file installazione.log che trovi in questa cartella.
+pause
+exit /b %RESULT%
+
+:install
+rem Anche i messaggi di errore devono finire nel log.
+call :main 2>&1
+exit /b %ERRORLEVEL%
+
+:main
+echo.
+echo --- %DATE% %TIME% ---
 echo === IceContextConverter: installazione ===
 echo Serve la connessione a Internet. La prima volta richiede diversi minuti.
 echo.
@@ -44,13 +72,11 @@ if errorlevel 1 goto :error
 echo.
 echo Fatto. Tasto destro su un file, poi "Mostra altre opzioni".
 echo Non spostare questa cartella: in caso, rilancia installa.bat.
-pause
 exit /b 0
 
 :error
 echo.
-echo Installazione non riuscita: leggi i messaggi qui sopra.
-pause
+echo Installazione NON riuscita: leggi i messaggi qui sopra.
 exit /b 1
 
 :find_python

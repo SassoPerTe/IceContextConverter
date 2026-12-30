@@ -18,6 +18,32 @@ MENU_KEY = r"Software\Classes\SystemFileAssociations\{}\shell\AppConversioni"
 ACTION_KEY = r"Software\Classes\SystemFileAssociations\{}\shell\{}"
 
 
+def set_command(verb: str, target: str, expected: dict) -> None:
+    path = f"{verb}\\command"
+    expected[path] = f'"{PYTHONW}" "{SCRIPT}" {target} "%1"'
+    set_values(path, {"": expected[path]})
+
+
+def verify(expected: dict) -> None:
+    """Rilegge il registro: l'installazione è riuscita solo se le voci ci sono davvero."""
+    missing = []
+    for path, command in expected.items():
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+                if winreg.QueryValueEx(key, "")[0] != command:
+                    missing.append(path)
+        except OSError:
+            missing.append(path)
+    if missing:
+        sys.exit(f"ERRORE: {len(missing)} voci del menu non risultano registrate, per esempio {missing[0]}")
+    print(f"Verifica: {len(expected)} voci del menu registrate correttamente")
+
+
+def notify_explorer() -> None:
+    """Avvisa Esplora file che le associazioni sono cambiate."""
+    ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+
+
 def set_values(path: str, values: dict) -> None:
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, path) as key:
         for name, value in values.items():
@@ -38,6 +64,7 @@ def delete_tree(path: str) -> None:
 def install() -> None:
     if not PYTHONW.exists():
         sys.exit(f"Manca {PYTHONW}: creare prima l'ambiente (vedi README.md)")
+    expected = {}
     for extension, targets in CONVERSIONS.items():
         menu = MENU_KEY.format(extension)
         delete_tree(menu)
@@ -47,14 +74,16 @@ def install() -> None:
         for target in targets:
             verb = f"{menu}\\shell\\{target}"
             set_values(verb, {"MUIVerb": "ICO (icona)" if target == "ico" else target.upper(), "MultiSelectModel": "Player"})
-            set_values(f"{verb}\\command", {"": f'"{PYTHONW}" "{SCRIPT}" {target} "%1"'})
+            set_command(verb, target, expected)
         print(f"Installato: {extension} -> {', '.join(targets)}")
     for name, action in ACTIONS.items():
         for extension in action["files"]:
             verb = ACTION_KEY.format(extension, action["key"])
             set_values(verb, {"MUIVerb": action["label"], "MultiSelectModel": "Player"})
-            set_values(f"{verb}\\command", {"": f'"{PYTHONW}" "{SCRIPT}" {name} "%1"'})
+            set_command(verb, name, expected)
         print(f"Installato: {action['label']}")
+    verify(expected)
+    notify_explorer()
     try:
         find_tool("ffmpeg")
     except RuntimeError as error:
@@ -73,6 +102,8 @@ def uninstall() -> None:
 
 
 if __name__ == "__main__":
-    uninstall() if "--uninstall" in sys.argv else install()
-    # Avvisa Esplora file che le associazioni sono cambiate.
-    ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+    if "--uninstall" in sys.argv:
+        uninstall()
+        notify_explorer()
+    else:
+        install()

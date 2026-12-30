@@ -14,6 +14,11 @@ Lo script installa, se mancano, Python 3.12, FFmpeg e le librerie Visual C++ (tr
 poi le librerie del progetto e il modello per rimuovere lo sfondo.
 Occupa circa 1,2 GB, più Python e FFmpeg. Serve Microsoft Edge (già presente in Windows).
 
+Lanciala con un normale doppio clic, non come amministratore. È riuscita solo se termina con **Fatto**.
+
+**Se qualcosa non va**, rilancia `installa.bat` e invia il file `installazione.log` che trovi
+nella cartella. Contiene i percorsi del tuo PC, compreso il nome utente di Windows.
+
 Se sposti la cartella, rilancia `installa.bat`.
 Per disinstallare: **disinstalla.bat**, poi cancella la cartella.
 
