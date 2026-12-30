@@ -1,0 +1,7 @@
+# Ambiente, modelli e impostazioni locali: non vanno pubblicati
+.venv/
+models/
+.claude/
+__pycache__/
+*.pyc
+*.tmp
